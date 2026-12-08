@@ -91,6 +91,6 @@ select id from auth.users where email = '運営のメールアドレス';
 改変したものをネット上のサービスとして動かす場合は、その利用者にも改変後のソースコードを公開する必要があります。
 サイトの「ソースコード」ページ（`/source`）に公開場所を出すため、環境変数 `SOURCE_URL` に公開リポジトリの URL を入れてください。（このページはビルド時に作られるので、値を変えたらビルドし直す）
 
-Copyright (C) 2026 【要記入：運営者名】
+Copyright (C) 2026 showbizrainbrain7-collab
 
 使っている部品のライセンスは [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) にまとめています（部品を変えたら `npm run licenses` で作り直す）。
