@@ -69,10 +69,10 @@ export default function TermsPage() {
       <p>運営者は、必要に応じて本規約を変更できます。変更後の規約は、本ページに掲載した時点から効力を生じます。</p>
 
       <h2>第9条（準拠法・管轄）</h2>
-      <p>本規約は日本法に準拠し、本サービスに関する紛争は、<span className="todo">【要記入：運営者所在地の地方裁判所】</span>を第一審の専属的合意管轄裁判所とします。</p>
+      <p>本規約は日本法に準拠し、本サービスに関する紛争は、福岡地方裁判所を第一審の専属的合意管轄裁判所とします。</p>
 
       <p className="mt-10 text-sm text-muted">
-        制定日：<span className="todo">【要記入】</span>
+        制定日：<span className="todo">【要記入：公開日】</span>
       </p>
     </LegalPage>
   );
