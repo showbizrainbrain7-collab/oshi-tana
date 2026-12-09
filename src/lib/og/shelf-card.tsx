@@ -4,7 +4,11 @@
 import "server-only";
 import sharp from "sharp";
 import { ImageResponse } from "next/og";
-import type { PublicShelf, ThemeId } from "@/lib/types";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import type { PublicItem, PublicShelf, ThemeId } from "@/lib/types";
+import { themeDef } from "@/lib/themes";
+import type { Combo, StandPiece } from "@/lib/compose";
 
 export const OG_SIZE = { width: 1200, height: 630 };
 
@@ -23,13 +27,13 @@ const THEMES: Record<ThemeId, { bg: string; frame: string; board: string; boardT
 };
 
 /** Storage の画像を取ってきて、カードに貼れる PNG（data URL）にする。webp はそのままだと貼れないため変換する */
-async function toPngDataUrl(url: string): Promise<string | null> {
+async function toPngDataUrl(url: string, box = 240): Promise<string | null> {
   try {
     const res = await fetch(url, { signal: AbortSignal.timeout(3000) });
     if (!res.ok) return null;
     const buf = Buffer.from(await res.arrayBuffer());
     if (buf.length > 8 * 1024 * 1024) return null;
-    const png = await sharp(buf).resize(240, 240, { fit: "inside", withoutEnlargement: false }).png().toBuffer();
+    const png = await sharp(buf).resize(box, box, { fit: "inside", withoutEnlargement: false }).png().toBuffer();
     return `data:image/png;base64,${png.toString("base64")}`;
   } catch {
     return null;
@@ -76,6 +80,253 @@ export async function renderShelfCard(shelf: PublicShelf | null) {
         </div>
 
         <div style={{ display: "flex", justifyContent: "flex-end", fontSize: 24, color: theme.sub, marginTop: 14 }}>oshi-tana</div>
+      </div>
+    ),
+    { ...OG_SIZE, headers: { "Cache-Control": "public, max-age=300, s-maxage=300" } },
+  );
+}
+
+/** public/stands/ の台座・ニッチの写真を、カードに貼れる PNG（data URL）にする */
+async function standPng(src: string, width: number): Promise<string | null> {
+  try {
+    const buf = await readFile(path.join(process.cwd(), "public", src));
+    const png = await sharp(buf).resize({ width }).png().toBuffer();
+    return `data:image/png;base64,${png.toString("base64")}`;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * アイテム1個のカード（X に1個だけ投稿したとき用）。
+ * 左にテーマの台座・ニッチに載せたアイテム、右にユーザー名。
+ * 日本語フォントは読み込まないので、アイテム名は og:title 側で表示される。
+ */
+export async function renderItemCard(shelf: PublicShelf | null, item: PublicItem | null, combo: Combo | null = null) {
+  if (!shelf || !item) return renderShelfCard(shelf);
+  if (combo) return renderComboCard(shelf, item, combo);
+  const theme = THEMES[shelf.theme] ?? THEMES.wood;
+  const stand = themeDef(shelf.theme).stand;
+  const allowed = process.env.SUPABASE_URL ?? "";
+  const itemSrc =
+    item.imageUrl && allowed && item.imageUrl.startsWith(allowed) ? await toPngDataUrl(item.imageUrl, 520) : null;
+
+  const H = OG_SIZE.height;
+  const placeholder = (w: number, h: number) => (
+    <div style={{ display: "flex", width: w, height: h, borderRadius: 18, background: theme.box, opacity: 0.9 }} />
+  );
+  const itemImg = (w: number, h: number) =>
+    itemSrc ? (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img src={itemSrc} alt="" width={w} height={h} style={{ objectFit: "contain", objectPosition: "50% 100%" }} />
+    ) : (
+      placeholder(Math.round(w * 0.6), Math.round(h * 0.6))
+    );
+
+  let stage;
+  if (stand?.kind === "tile") {
+    // 写真（480×540）をカードの高さに合わせて左側に敷く
+    const pw = Math.round(H * (480 / 540));
+    const photo = await standPng(stand.src, pw);
+    const { l, t, r, b } = stand.box;
+    stage = (
+      <div style={{ display: "flex", position: "absolute", left: 70, top: 0, width: pw, height: H }}>
+        {photo ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={photo} alt="" width={pw} height={H} style={{ position: "absolute", left: 0, top: 0 }} />
+        ) : null}
+        <div
+          style={{
+            display: "flex",
+            position: "absolute",
+            left: Math.round(l * pw),
+            top: Math.round(t * H),
+            width: Math.round((r - l) * pw),
+            height: Math.round((b - t) * H),
+            alignItems: "flex-end",
+            justifyContent: "center",
+          }}
+        >
+          {itemImg(Math.round((r - l) * pw), Math.round((b - t) * H))}
+        </div>
+      </div>
+    );
+  } else if (stand?.kind === "pedestal") {
+    const size = 360;
+    const ped = await standPng(stand.src, size);
+    const bottom = 60;
+    const rest = bottom + Math.round(size * (1 - stand.top));
+    const iw = Math.round(size * stand.width * 0.92);
+    const ih = Math.min(H - rest - 60, 270);
+    stage = (
+      <div style={{ display: "flex", position: "absolute", left: 90, top: 0, width: size + 80, height: H }}>
+        <div style={{ display: "flex", position: "absolute", left: -90, bottom: 0, width: 1200, height: 150, background: theme.board }} />
+        {ped ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={ped} alt="" width={size} height={size} style={{ position: "absolute", left: 40, bottom }} />
+        ) : null}
+        <div
+          style={{
+            display: "flex",
+            position: "absolute",
+            left: 40 + Math.round((size - iw) / 2),
+            bottom: rest,
+            width: iw,
+            height: ih,
+            alignItems: "flex-end",
+            justifyContent: "center",
+          }}
+        >
+          {itemImg(iw, ih)}
+        </div>
+      </div>
+    );
+  } else {
+    stage = (
+      <div style={{ display: "flex", position: "absolute", left: 70, top: 0, width: 480, height: H }}>
+        <div
+          style={{
+            display: "flex",
+            position: "absolute",
+            left: 40,
+            bottom: 152,
+            width: 400,
+            height: 380,
+            alignItems: "flex-end",
+            justifyContent: "center",
+          }}
+        >
+          {itemImg(400, 380)}
+        </div>
+        <div style={{ display: "flex", position: "absolute", left: -70, bottom: 120, width: 1200, height: 32, background: theme.board, borderTop: `4px solid ${theme.boardTop}` }} />
+      </div>
+    );
+  }
+
+  return new ImageResponse(
+    (
+      <div style={{ width: "100%", height: "100%", display: "flex", position: "relative", background: theme.bg }}>
+        {stage}
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            position: "absolute",
+            right: 70,
+            top: 0,
+            height: H,
+            width: 500,
+            justifyContent: "center",
+            alignItems: "flex-end",
+            color: theme.text,
+          }}
+        >
+          <div style={{ display: "flex", fontSize: 30, color: theme.sub }}>my favorite</div>
+          <div style={{ display: "flex", fontSize: 60, fontWeight: 700, marginTop: 8 }}>@{shelf.username}</div>
+          <div style={{ display: "flex", fontSize: 26, color: theme.sub, marginTop: 18 }}>{`${shelf.items.length} items on the shelf`}</div>
+        </div>
+        {item.affiliate ? (
+          <div style={{ display: "flex", position: "absolute", left: 26, top: 22, fontSize: 24, fontWeight: 700, color: "#451a03", background: "#fef3c7", borderRadius: 6, padding: "2px 12px" }}>
+            PR
+          </div>
+        ) : null}
+        <div style={{ display: "flex", position: "absolute", right: 40, bottom: 26, fontSize: 24, color: theme.sub }}>oshi-tana</div>
+      </div>
+    ),
+    { ...OG_SIZE, headers: { "Cache-Control": "public, max-age=300, s-maxage=300" } },
+  );
+}
+
+/** 背景の写真をカード全面（1200×630）に敷ける JPEG（data URL）にする */
+async function backdropJpeg(src: string): Promise<string | null> {
+  try {
+    const buf = await readFile(path.join(process.cwd(), "public", src));
+    const jpg = await sharp(buf).resize(OG_SIZE.width, OG_SIZE.height, { fit: "cover" }).jpeg({ quality: 82 }).toBuffer();
+    return `data:image/jpeg;base64,${jpg.toString("base64")}`;
+  } catch {
+    return null;
+  }
+}
+
+/** 背景 × 展示台の組み合わせのカード。左に展示台とアイテム、右にユーザー名 */
+async function renderComboCard(shelf: PublicShelf, item: PublicItem, combo: Combo) {
+  const H = OG_SIZE.height;
+  const allowed = process.env.SUPABASE_URL ?? "";
+  const [bg, itemSrc, ped] = await Promise.all([
+    backdropJpeg(combo.backdrop.src),
+    item.imageUrl && allowed && item.imageUrl.startsWith(allowed) ? toPngDataUrl(item.imageUrl, 520) : Promise.resolve(null),
+    combo.stand ? standPng(combo.stand.src, 360) : Promise.resolve(null),
+  ]);
+  const dark = Boolean(combo.backdrop.dark);
+  const ink = dark ? "#ffffff" : "#2f2924";
+  const sub = dark ? "#e6e0d8" : "#5a5048";
+
+  const size = 360;
+  const bottom = 40;
+  const piece: StandPiece | null = combo.stand;
+  const rest = piece ? bottom + Math.round(size * (1 - piece.top)) : bottom + 10;
+  const ih = Math.min(H - rest - 50, piece ? 300 : 420);
+  const iw = piece ? Math.round(Math.max(size * piece.width * 0.92, ih * 0.8)) : 420;
+  const left = 90; // 展示台の左端
+
+  return new ImageResponse(
+    (
+      <div style={{ width: "100%", height: "100%", display: "flex", position: "relative", background: "#e9e4dc" }}>
+        {bg ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={bg} alt="" width={OG_SIZE.width} height={H} style={{ position: "absolute", left: 0, top: 0 }} />
+        ) : null}
+        {combo.backdrop.floor ? null : (
+          <div style={{ display: "flex", position: "absolute", left: 0, bottom: 0, width: OG_SIZE.width, height: 180, background: "linear-gradient(0deg, rgba(40,28,16,.22), rgba(40,28,16,.06) 60%, rgba(40,28,16,0))" }} />
+        )}
+        <div style={{ display: "flex", position: "absolute", left: left + 30, bottom: bottom - 14, width: size - 60, height: 28, borderRadius: 999, background: "radial-gradient(closest-side, rgba(40,28,16,.45), rgba(40,28,16,0))" }} />
+        {ped ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={ped} alt="" width={size} height={size} style={{ position: "absolute", left, bottom }} />
+        ) : null}
+        <div
+          style={{
+            display: "flex",
+            position: "absolute",
+            left: left + Math.round((size - iw) / 2),
+            bottom: rest,
+            width: iw,
+            height: ih,
+            alignItems: "flex-end",
+            justifyContent: "center",
+          }}
+        >
+          {itemSrc ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={itemSrc} alt="" width={iw} height={ih} style={{ objectFit: "contain", objectPosition: "50% 100%" }} />
+          ) : (
+            <div style={{ display: "flex", width: Math.round(iw * 0.6), height: Math.round(ih * 0.6), borderRadius: 18, background: "rgba(255,255,255,.55)" }} />
+          )}
+        </div>
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            position: "absolute",
+            right: 60,
+            top: 175,
+            padding: "28px 40px",
+            borderRadius: 24,
+            background: dark ? "rgba(0,0,0,.35)" : "rgba(255,255,255,.55)",
+            alignItems: "flex-end",
+            color: ink,
+          }}
+        >
+          <div style={{ display: "flex", fontSize: 30, color: sub }}>my favorite</div>
+          <div style={{ display: "flex", fontSize: 60, fontWeight: 700, marginTop: 8 }}>@{shelf.username}</div>
+          <div style={{ display: "flex", fontSize: 26, color: sub, marginTop: 18 }}>{`${shelf.items.length} items on the shelf`}</div>
+        </div>
+        {item.affiliate ? (
+          <div style={{ display: "flex", position: "absolute", left: 26, top: 22, fontSize: 24, fontWeight: 700, color: "#451a03", background: "#fef3c7", borderRadius: 6, padding: "2px 12px" }}>
+            PR
+          </div>
+        ) : null}
+        <div style={{ display: "flex", position: "absolute", right: 40, bottom: 26, fontSize: 24, color: sub }}>oshi-tana</div>
       </div>
     ),
     { ...OG_SIZE, headers: { "Cache-Control": "public, max-age=300, s-maxage=300" } },
