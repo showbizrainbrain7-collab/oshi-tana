@@ -86,6 +86,25 @@ export async function renderShelfCard(shelf: PublicShelf | null) {
   );
 }
 
+/**
+ * カード画像の「寄り」の構図。左側（幅 STAGE_W）に、大きな台座の天板が下から OG_REST px にくるように置く。
+ * 背の高い台座は下がカードの外にはみ出る。
+ */
+const STAGE_W = 660;
+const OG_PED = 640;
+const OG_REST = 170;
+function ogPedestalGeometry(p: { top: number; width: number }) {
+  const ih = OG_SIZE.height - OG_REST - 24;
+  const iw = Math.round(Math.min(STAGE_W - 60, Math.max(OG_PED * p.width * 0.95, ih * 0.8)));
+  return {
+    pedLeft: Math.round(STAGE_W / 2 - OG_PED / 2),
+    pedBottom: Math.round(OG_REST - OG_PED * (1 - p.top)),
+    itemLeft: Math.round(STAGE_W / 2 - iw / 2),
+    iw,
+    ih,
+  };
+}
+
 /** public/stands/ の台座・ニッチの写真を、カードに貼れる PNG（data URL）にする */
 async function standPng(src: string, width: number): Promise<string | null> {
   try {
@@ -125,59 +144,60 @@ export async function renderItemCard(shelf: PublicShelf | null, item: PublicItem
 
   let stage;
   if (stand?.kind === "tile") {
-    // 写真（480×540）をカードの高さに合わせて左側に敷く
-    const pw = Math.round(H * (480 / 540));
-    const photo = await standPng(stand.src, pw);
+    // 寄りの構図：くぼみが左側いっぱい（幅 STAGE_W）・床が下から 40px にくるように写真を拡大して敷く
     const { l, t, r, b } = stand.box;
+    const pw = Math.round((STAGE_W - 80) / (r - l));
+    const ph = Math.round(pw * (540 / 480));
+    const photo = await standPng(stand.src, pw);
+    const px = Math.round(STAGE_W / 2 - ((l + r) / 2) * pw);
+    const py = Math.round(H - 40 - b * ph);
+    const top = Math.max(py + Math.round(t * ph), 20);
+    const bw = Math.round((r - l) * pw);
     stage = (
-      <div style={{ display: "flex", position: "absolute", left: 70, top: 0, width: pw, height: H }}>
+      <div style={{ display: "flex", position: "absolute", left: 0, top: 0, width: STAGE_W, height: H, overflow: "hidden" }}>
         {photo ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={photo} alt="" width={pw} height={H} style={{ position: "absolute", left: 0, top: 0 }} />
+          <img src={photo} alt="" width={pw} height={ph} style={{ position: "absolute", left: px, top: py }} />
         ) : null}
         <div
           style={{
             display: "flex",
             position: "absolute",
-            left: Math.round(l * pw),
-            top: Math.round(t * H),
-            width: Math.round((r - l) * pw),
-            height: Math.round((b - t) * H),
+            left: px + Math.round(l * pw),
+            top,
+            width: bw,
+            height: H - 40 - top,
             alignItems: "flex-end",
             justifyContent: "center",
           }}
         >
-          {itemImg(Math.round((r - l) * pw), Math.round((b - t) * H))}
+          {itemImg(bw, H - 40 - top)}
         </div>
       </div>
     );
   } else if (stand?.kind === "pedestal") {
-    const size = 360;
-    const ped = await standPng(stand.src, size);
-    const bottom = 60;
-    const rest = bottom + Math.round(size * (1 - stand.top));
-    const iw = Math.round(size * stand.width * 0.92);
-    const ih = Math.min(H - rest - 60, 270);
+    const ped = await standPng(stand.src, OG_PED);
+    const g = ogPedestalGeometry(stand);
     stage = (
-      <div style={{ display: "flex", position: "absolute", left: 90, top: 0, width: size + 80, height: H }}>
-        <div style={{ display: "flex", position: "absolute", left: -90, bottom: 0, width: 1200, height: 150, background: theme.board }} />
+      <div style={{ display: "flex", position: "absolute", left: 0, top: 0, width: STAGE_W, height: H }}>
+        <div style={{ display: "flex", position: "absolute", left: 0, bottom: 0, width: 1200, height: 110, background: theme.board }} />
         {ped ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={ped} alt="" width={size} height={size} style={{ position: "absolute", left: 40, bottom }} />
+          <img src={ped} alt="" width={OG_PED} height={OG_PED} style={{ position: "absolute", left: g.pedLeft, bottom: g.pedBottom }} />
         ) : null}
         <div
           style={{
             display: "flex",
             position: "absolute",
-            left: 40 + Math.round((size - iw) / 2),
-            bottom: rest,
-            width: iw,
-            height: ih,
+            left: g.itemLeft,
+            bottom: OG_REST,
+            width: g.iw,
+            height: g.ih,
             alignItems: "flex-end",
             justifyContent: "center",
           }}
         >
-          {itemImg(iw, ih)}
+          {itemImg(g.iw, g.ih)}
         </div>
       </div>
     );
@@ -188,15 +208,15 @@ export async function renderItemCard(shelf: PublicShelf | null, item: PublicItem
           style={{
             display: "flex",
             position: "absolute",
-            left: 40,
-            bottom: 152,
-            width: 400,
-            height: 380,
+            left: 30,
+            bottom: 112,
+            width: 520,
+            height: 480,
             alignItems: "flex-end",
             justifyContent: "center",
           }}
         >
-          {itemImg(400, 380)}
+          {itemImg(520, 480)}
         </div>
         <div style={{ display: "flex", position: "absolute", left: -70, bottom: 120, width: 1200, height: 32, background: theme.board, borderTop: `4px solid ${theme.boardTop}` }} />
       </div>
@@ -255,19 +275,18 @@ async function renderComboCard(shelf: PublicShelf, item: PublicItem, combo: Comb
   const [bg, itemSrc, ped] = await Promise.all([
     backdropJpeg(combo.backdrop.src),
     item.imageUrl && allowed && item.imageUrl.startsWith(allowed) ? toPngDataUrl(item.imageUrl, 520) : Promise.resolve(null),
-    combo.stand ? standPng(combo.stand.src, 360) : Promise.resolve(null),
+    combo.stand ? standPng(combo.stand.src, OG_PED) : Promise.resolve(null),
   ]);
   const dark = Boolean(combo.backdrop.dark);
   const ink = dark ? "#ffffff" : "#2f2924";
   const sub = dark ? "#e6e0d8" : "#5a5048";
 
-  const size = 360;
-  const bottom = 40;
   const piece: StandPiece | null = combo.stand;
-  const rest = piece ? bottom + Math.round(size * (1 - piece.top)) : bottom + 10;
-  const ih = Math.min(H - rest - 50, piece ? 300 : 420);
-  const iw = piece ? Math.round(Math.max(size * piece.width * 0.92, ih * 0.8)) : 420;
-  const left = 90; // 展示台の左端
+  const g = piece ? ogPedestalGeometry(piece) : null;
+  const rest = g ? OG_REST : 40;
+  const ih = g ? g.ih : H - 70;
+  const iw = g ? g.iw : STAGE_W - 60;
+  const itemLeft = g ? g.itemLeft : 30;
 
   return new ImageResponse(
     (
@@ -279,16 +298,18 @@ async function renderComboCard(shelf: PublicShelf, item: PublicItem, combo: Comb
         {combo.backdrop.floor ? null : (
           <div style={{ display: "flex", position: "absolute", left: 0, bottom: 0, width: OG_SIZE.width, height: 180, background: "linear-gradient(0deg, rgba(40,28,16,.22), rgba(40,28,16,.06) 60%, rgba(40,28,16,0))" }} />
         )}
-        <div style={{ display: "flex", position: "absolute", left: left + 30, bottom: bottom - 14, width: size - 60, height: 28, borderRadius: 999, background: "radial-gradient(closest-side, rgba(40,28,16,.45), rgba(40,28,16,0))" }} />
-        {ped ? (
+        {g && g.pedBottom < -10 ? null : (
+          <div style={{ display: "flex", position: "absolute", left: STAGE_W / 2 - 220, bottom: (g ? g.pedBottom : 40) - 14, width: 440, height: 28, borderRadius: 999, background: "radial-gradient(closest-side, rgba(40,28,16,.45), rgba(40,28,16,0))" }} />
+        )}
+        {ped && g ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={ped} alt="" width={size} height={size} style={{ position: "absolute", left, bottom }} />
+          <img src={ped} alt="" width={OG_PED} height={OG_PED} style={{ position: "absolute", left: g.pedLeft, bottom: g.pedBottom }} />
         ) : null}
         <div
           style={{
             display: "flex",
             position: "absolute",
-            left: left + Math.round((size - iw) / 2),
+            left: itemLeft,
             bottom: rest,
             width: iw,
             height: ih,

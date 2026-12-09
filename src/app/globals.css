@@ -406,11 +406,13 @@ body {
   object-position: 50% 100%;
   filter: drop-shadow(1.2cqw 1.6cqw 1.2cqw rgba(40,28,16,.38));
 }
-.item-stage-emoji { font-size: 30cqw; line-height: 1; filter: drop-shadow(1cqw 1.5cqw 1cqw rgba(40,28,16,.3)); }
-.kind-tile .item-stage-emoji { font-size: 26cqw; }
-.item-stage-heading { top: 7cqw; left: 8cqw; right: 8cqw; text-align: center; z-index: 3; }
-.item-stage-cat { font-size: 3.4cqw; margin: 0; letter-spacing: .08em; }
-.item-stage-name { font-size: 6.4cqw; font-weight: 700; line-height: 1.3; margin: 1cqw 0 0; overflow-wrap: anywhere; }
+.item-stage-emoji { font-size: 44cqw; line-height: 1; filter: drop-shadow(1cqw 1.5cqw 1cqw rgba(40,28,16,.3)); }
+.kind-tile .item-stage-emoji { font-size: 56cqw; }
+.kind-classic .item-stage-emoji { font-size: 54cqw; }
+.item-stage-niche { background: center / 100% 100% no-repeat; }
+.item-stage-heading { top: 5cqw; left: 12cqw; right: 12cqw; text-align: center; z-index: 3; }
+.item-stage-cat { font-size: 3cqw; margin: 0; letter-spacing: .08em; }
+.item-stage-name { font-size: 5.6cqw; font-weight: 700; line-height: 1.3; margin: .6cqw 0 0; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .item-stage-mark {
   right: 4cqw;
   bottom: 3.6cqw;
@@ -438,7 +440,7 @@ body {
 /* 台座 */
 .kind-pedestal.item-stage { background: var(--wall-b); }
 .item-stage-wall {
-  inset: 0 0 22cqw;
+  inset: 0 0 18cqw;
   background:
     radial-gradient(80% 70% at 30% 20%, rgba(255,252,246,.7), transparent 70%),
     linear-gradient(180deg, var(--wall-a), var(--wall-b));
@@ -449,7 +451,7 @@ body {
     linear-gradient(180deg, var(--wall-a), var(--wall-b));
 }
 .item-stage-floor {
-  left: 0; right: 0; bottom: 0; height: 22cqw;
+  left: 0; right: 0; bottom: 0; height: 18cqw;
   background:
     linear-gradient(180deg, rgba(60,45,30,.2) 0%, transparent 30%),
     linear-gradient(180deg, var(--floor-a), var(--floor-b) 60%, var(--floor-c));
@@ -503,7 +505,7 @@ body {
 .kind-combo.is-dark .item-stage-cat { color: #e6e0d8; text-shadow: 0 .3cqw 2cqw rgba(0,0,0,.7); }
 
 /* ウッド・ガラス・ダーク */
-.item-stage .item-stage-board { left: 0; right: 0; bottom: 22cqw; height: 5cqw; margin: 0; z-index: 1; }
+.item-stage .item-stage-board { left: 0; right: 0; bottom: 14cqw; height: 5cqw; margin: 0; z-index: 1; }
 
 /* 透過画像のプレビュー用の市松模様 */
 .checkerboard {

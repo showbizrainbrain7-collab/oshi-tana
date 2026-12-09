@@ -61,8 +61,8 @@ export default function ItemStage({
           <PedestalScene piece={combo.stand} visual={visual} />
         ) : (
           <>
-            <div className="item-stage-contact" style={{ bottom: "12cqw", width: "54cqw" }} />
-            <div className="item-stage-box" style={{ bottom: "13cqw", height: "60cqw", left: "12cqw", right: "12cqw" }}>
+            <div className="item-stage-contact" style={{ bottom: "9cqw", width: "64cqw" }} />
+            <div className="item-stage-box" style={{ bottom: "10cqw", height: "90cqw", left: "6cqw", right: "6cqw" }}>
               {visual}
             </div>
           </>
@@ -75,23 +75,26 @@ export default function ItemStage({
 
   // ---- ニッチ・ケース：写真を全面に敷き、くぼみの床にアイテムを置く
   if (stand?.kind === "tile") {
-    // 写真（480×540）をカード（4:5）の高さに合わせて敷くので、左右が少しはみ出る
-    const photoW = 125 * (480 / 540); // cqw
-    const offX = (100 - photoW) / 2;
+    // 寄りの構図：写真（480×540）を拡大し、くぼみが横いっぱい・床が下から 13cqw にくるように敷く
     const { l, t, r, b } = stand.box;
+    const photoW = 92 / (r - l); // くぼみの幅がカードの 92% になる大きさ（cqw）
+    const photoH = photoW * (540 / 480);
+    const photoLeft = 50 - ((l + r) / 2) * photoW;
+    const photoTop = 125 - 13 - b * photoH;
+    const photo: CSSProperties = { left: `${photoLeft}cqw`, top: `${photoTop}cqw`, width: `${photoW}cqw`, height: `${photoH}cqw` };
     const box: CSSProperties = {
-      left: `${offX + l * photoW}cqw`,
+      left: `${photoLeft + l * photoW}cqw`,
       width: `${(r - l) * photoW}cqw`,
-      top: `${t * 125}cqw`,
-      height: `${(b - t) * 125}cqw`,
+      top: `${Math.max(photoTop + t * photoH, 4)}cqw`,
+      bottom: "13cqw",
     };
     return (
       <div className={`item-stage theme-${theme} kind-tile`}>
-        <div className="item-stage-photo" style={{ backgroundImage: `url(${stand.src})` }} />
+        <div className="item-stage-niche" style={{ ...photo, backgroundImage: `url(${stand.src})` }} />
         <div className="item-stage-box" style={box}>
           {visual}
         </div>
-        {stand.glass ? <div className="item-stage-photo item-stage-glass" style={{ backgroundImage: `url(${stand.src})` }} /> : null}
+        {stand.glass ? <div className="item-stage-niche item-stage-glass" style={{ ...photo, backgroundImage: `url(${stand.src})` }} /> : null}
         <span className="item-stage-plate">{item.name}</span>
         {mark}
       </div>
@@ -114,7 +117,7 @@ export default function ItemStage({
   // ---- 元からある3テーマ（ウッド・ガラス・ダーク）：棚板1枚にアイテムを載せる
   return (
     <div className={`item-stage shelf theme-${theme} kind-classic`}>
-      <div className="item-stage-box" style={{ bottom: "27cqw", height: "56cqw", left: "14cqw", right: "14cqw" }}>
+      <div className="item-stage-box" style={{ bottom: "19cqw", height: "82cqw", left: "6cqw", right: "6cqw" }}>
         {visual}
       </div>
       <div className="shelf-board item-stage-board" />
@@ -124,35 +127,44 @@ export default function ItemStage({
   );
 }
 
-/** 台座と、その影と、天板に載せたアイテム */
+/**
+ * 台座と、その影と、天板に載せたアイテム。
+ * アイテムが主役なので「寄り」の構図にする：台座を大きく描き、天板（アイテムの底）がどの台でも
+ * 同じ高さ（下から REST cqw）にくるようにそろえる。背の高い台座は下がカードの外にはみ出る。
+ */
+const REST = 30; // アイテムの底の高さ（カードの下端から, cqw）
+const PED_SIZE = 84; // 台座の画像の幅（cqw）
+
 function PedestalScene({ piece, visual }: { piece: StandPiece; visual: ReactNode }) {
-  const size = 50; // 台座の画像の幅（cqw）
-  const bottom = 13; // 台座の足元（カードの下端から, cqw）
-  const rest = bottom + size * (1 - piece.top); // アイテムの底の高さ
-  // 見出しの下（上端から 27cqw）までをアイテムに使う。低い台ほどアイテムを大きく見せられる
-  const height = Math.min(56, 125 - 27 - rest);
-  const width = Math.min(78, Math.max(size * piece.width * 0.92, height * 0.8));
+  const bottom = REST - PED_SIZE * (1 - piece.top); // 台座の画像の下端（マイナスならカードの外）
+  const height = 125 - 23 - REST; // 見出しの下までアイテムに使う
+  const width = Math.min(86, Math.max(PED_SIZE * piece.width * 0.95, height * 0.8));
   const right = piece.light === "right";
+  const footVisible = bottom > -2; // 足元が見えるときだけ床の影を描く
   return (
     <>
-      <div
-        className="item-stage-cast"
-        style={{
-          bottom: `${bottom - 0.5}cqw`,
-          [right ? "right" : "left"]: "50%",
-          transform: `skewX(${right ? 60 : -60}deg)`,
-          transformOrigin: right ? "bottom right" : "bottom left",
-          background: `linear-gradient(${right ? 270 : 90}deg, rgba(50,36,22,.55), rgba(50,36,22,.25) 50%, transparent)`,
-        }}
-      />
-      <div className="item-stage-contact" style={{ bottom: `${bottom - 1.5}cqw` }} />
+      {footVisible ? (
+        <>
+          <div
+            className="item-stage-cast"
+            style={{
+              bottom: `${bottom - 0.5}cqw`,
+              [right ? "right" : "left"]: "50%",
+              transform: `skewX(${right ? 60 : -60}deg)`,
+              transformOrigin: right ? "bottom right" : "bottom left",
+              background: `linear-gradient(${right ? 270 : 90}deg, rgba(50,36,22,.55), rgba(50,36,22,.25) 50%, transparent)`,
+            }}
+          />
+          <div className="item-stage-contact" style={{ bottom: `${bottom - 1.5}cqw`, width: `${PED_SIZE * piece.width}cqw` }} />
+        </>
+      ) : null}
       <div
         className="item-stage-pedestal"
-        style={{ width: `${size}cqw`, height: `${size}cqw`, bottom: `${bottom}cqw`, backgroundImage: `url(${piece.src})` }}
+        style={{ width: `${PED_SIZE}cqw`, height: `${PED_SIZE}cqw`, bottom: `${bottom}cqw`, backgroundImage: `url(${piece.src})` }}
       />
       <div
         className="item-stage-box"
-        style={{ bottom: `${rest}cqw`, height: `${height}cqw`, left: "50%", width: `${width}cqw`, transform: "translateX(-50%)" }}
+        style={{ bottom: `${REST}cqw`, height: `${height}cqw`, left: "50%", width: `${width}cqw`, transform: "translateX(-50%)" }}
       >
         {visual}
       </div>
