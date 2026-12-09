@@ -14,7 +14,7 @@ export async function POST(req: Request) {
     const password = typeof b.password === "string" ? b.password : "";
     validateCredentials(email, password);
     const username = parseUsername(b.username);
-    if (b.agree !== true) throw new InputError("利用規約への同意が必要です");
+    if (b.agree !== true) throw new InputError("利用規約とプライバシーポリシーへの同意が必要です");
 
     const { needsConfirmation } = await signUp(email, password, username);
     return NextResponse.json({ ok: true, needsConfirmation }, { status: 201 });

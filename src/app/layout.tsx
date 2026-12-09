@@ -39,6 +39,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <div className="mx-auto flex max-w-5xl flex-wrap justify-center gap-x-5 gap-y-2 px-4 py-6 text-xs text-muted">
             <Link href="/guide" className="hover:text-foreground">収益化スタートガイド</Link>
             <Link href="/terms" className="hover:text-foreground">利用規約</Link>
+            <Link href="/privacy" className="hover:text-foreground">プライバシーポリシー</Link>
             <Link href="/legal" className="hover:text-foreground">特定商取引法に基づく表記</Link>
             <Link href="/report" className="hover:text-foreground">不適切なコンテンツの報告</Link>
             <Link href="/source" className="hover:text-foreground">ソースコード</Link>

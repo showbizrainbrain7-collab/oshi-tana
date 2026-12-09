@@ -1,5 +1,6 @@
 import "server-only";
 import { NextResponse } from "next/server";
+import sharp from "sharp";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { InputError } from "./validate";
 import { uploadImage } from "./store";
@@ -59,9 +60,19 @@ export async function saveImageFromForm(form: FormData, db: SupabaseClient, user
   if (!(file instanceof File) || file.size === 0) return null;
   if (file.size > MAX_IMAGE_BYTES) throw new InputError("画像は8MB以下にしてください");
   const buf = Buffer.from(await file.arrayBuffer());
-  const ext = detectImage(buf);
-  if (!ext) throw new InputError("画像は PNG・JPEG・WebP のいずれかにしてください");
-  return uploadImage(db, userId, buf, ext);
+  if (!detectImage(buf)) throw new InputError("画像は PNG・JPEG・WebP のいずれかにしてください");
+  // サーバーでも必ず変換し直す。撮影場所（GPS）などのメタデータはここで消える（プライバシーポリシー 2-3）
+  let clean: Buffer;
+  try {
+    clean = await sharp(buf, { limitInputPixels: 40_000_000 })
+      .rotate() // 向きの情報を画素に反映してから捨てる
+      .resize({ width: 2000, height: 2000, fit: "inside", withoutEnlargement: true })
+      .webp({ quality: 90 })
+      .toBuffer();
+  } catch {
+    throw new InputError("この画像は読み込めませんでした");
+  }
+  return uploadImage(db, userId, clean, "webp");
 }
 
 export function parseDataField(form: FormData): unknown {

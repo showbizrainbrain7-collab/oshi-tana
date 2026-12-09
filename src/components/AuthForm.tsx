@@ -41,7 +41,7 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    if (isSignup && !agree) return setError("利用規約への同意が必要です");
+    if (isSignup && !agree) return setError("利用規約とプライバシーポリシーへの同意が必要です");
     setSending(true);
     try {
       const res = await fetch(isSignup ? "/api/auth/signup" : "/api/auth/login", {
@@ -128,7 +128,8 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
             <label className="flex items-start gap-2 text-sm">
               <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-1 size-4 accent-foreground" />
               <span>
-                <Link href="/terms" target="_blank" className="underline">利用規約</Link>に同意します
+                <Link href="/terms" target="_blank" className="underline">利用規約</Link>と
+                <Link href="/privacy" target="_blank" className="underline">プライバシーポリシー</Link>に同意します
               </span>
             </label>
           </>
