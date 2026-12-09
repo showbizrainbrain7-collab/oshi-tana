@@ -46,3 +46,6 @@ next-env.d.ts
 
 # ローカル専用のメモ（テスト用アカウントなど）。公開しない
 *.local.md
+
+# 素材の元画像（public/stands/ に切り出したものだけを使う）
+gazou/

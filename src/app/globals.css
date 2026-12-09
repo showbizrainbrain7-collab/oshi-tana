@@ -190,6 +190,201 @@ body {
 .theme-dark .shelf-title { color: #f5f5f5; }
 .theme-dark .shelf-sub { color: #a1a1aa; }
 
+/* =========================================================
+   写真素材（public/stands/）を使うテーマ
+   .kind-pedestal … アイテムを台座に載せる（ギャラリー台座・白い六角台・トラバーチンの石・黒い円柱）
+   .kind-tile     … 壁のくぼみ・ケースの写真の中に置く（アーチ・ホワイトボックス・LED・アクリル）
+   台座の位置などの数値は src/lib/themes.ts から CSS 変数で渡る。
+   ========================================================= */
+.shelf-pedestal { display: none; }
+
+/* ---------- 台座テーマの色（壁・床・文字） ---------- */
+.theme-pedestal { --outer-a: #f1ede7; --outer-b: #e6e0d7; --wall-a: #ddd6cc; --wall-b: #cfc6ba; --floor-a: #cdbfab; --floor-b: #d8ccba; --floor-c: #d2c5b1; --ink: #3d362e; --ink-sub: #6b6156; --plate: #f7f3ec; }
+.theme-hex      { --outer-a: #f1f0ed; --outer-b: #e4e2de; --wall-a: #e2dfda; --wall-b: #cdc9c3; --floor-a: #c6c1b9; --floor-b: #d4d0c9; --floor-c: #cdc8c1; --ink: #35332f; --ink-sub: #66625b; --plate: #f8f7f4; }
+.theme-cube     { --outer-a: #f5ebde; --outer-b: #ecdcc8; --wall-a: #e8d2b7; --wall-b: #d9bc99; --floor-a: #d0b08a; --floor-b: #dec3a2; --floor-c: #d6b893; --ink: #4a3624; --ink-sub: #7a5c40; --plate: #fbf4ea; }
+.theme-cylinder { --outer-a: #f3e7d8; --outer-b: #e9d7c1; --wall-a: #e4c9a9; --wall-b: #d2b08b; --floor-a: #c9a67e; --floor-b: #d8ba96; --floor-c: #d0b08b; --ink: #3f2e1f; --ink-sub: #74563a; --plate: #faf2e7; }
+
+.kind-pedestal.shelf {
+  background: linear-gradient(180deg, var(--outer-a), var(--outer-b));
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.7), 0 22px 48px -24px rgba(70,55,40,.45);
+}
+.kind-pedestal .shelf-row {
+  /* 奥の壁（くぼんだ展示スペース）：光の当たる側が明るい */
+  padding: 22px 6px 0;
+  border-radius: 6px;
+  overflow: hidden;
+  background:
+    radial-gradient(75% 90% at 30% 15%, rgba(255,252,246,.7), transparent 70%),
+    linear-gradient(180deg, var(--wall-a) 0%, var(--wall-b) 100%);
+  box-shadow:
+    inset 0 16px 18px -12px rgba(50,38,26,.35),
+    inset 12px 0 14px -12px rgba(50,38,26,.22),
+    inset -12px 0 14px -12px rgba(50,38,26,.28);
+}
+.kind-pedestal.light-right .shelf-row {
+  background:
+    radial-gradient(75% 90% at 70% 15%, rgba(255,252,246,.7), transparent 70%),
+    linear-gradient(180deg, var(--wall-a) 0%, var(--wall-b) 100%);
+}
+.kind-pedestal .shelf-row + .shelf-row { margin-top: 18px; }
+.kind-pedestal .shelf-items { position: relative; z-index: 1; }
+.kind-pedestal .shelf-item { min-height: 0; gap: 0; }
+.kind-pedestal .shelf-item:hover { transform: none; }
+.kind-pedestal .shelf-item:hover .shelf-item-visual { transform: translateY(-5px); }
+.kind-pedestal .shelf-item-visual {
+  height: 104px;
+  position: relative;
+  z-index: 2;
+  /* 天板の中心にアイテムの底がくるように、台座に重ねる */
+  margin-bottom: calc(-1 * var(--sink, 6%));
+  transition: transform .2s ease;
+  filter: drop-shadow(5px 5px 4px rgba(60,45,30,.35));
+}
+.kind-pedestal.light-right .shelf-item-visual { filter: drop-shadow(-5px 5px 4px rgba(60,45,30,.35)); }
+.kind-pedestal .shelf-item-visual img { max-width: var(--top-w, 70%); }
+.kind-pedestal .shelf-item-emoji { font-size: 60px; }
+
+.kind-pedestal .shelf-pedestal {
+  display: block;
+  position: relative;
+  width: 62%; /* ShelfView.tsx の PEDESTAL_SCALE と同じ */
+  aspect-ratio: 1;
+  z-index: 1;
+  /* 足元の接地影 */
+  background: radial-gradient(46% 4% at 50% 98.5%, rgba(40,28,16,.45), transparent);
+}
+.kind-pedestal .shelf-pedestal::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--stand) center bottom / contain no-repeat;
+}
+.kind-pedestal .shelf-pedestal::before {
+  /* 光と反対側の奥へ伸びる影（足元が濃く、先へ行くほど薄くぼやける） */
+  content: "";
+  position: absolute;
+  left: 22%;
+  bottom: 0;
+  width: 120%;
+  height: 22%;
+  background: linear-gradient(90deg, rgba(50,36,22,.6) 0%, rgba(50,36,22,.28) 50%, transparent 100%);
+  transform: skewX(-60deg);
+  transform-origin: bottom left;
+  filter: blur(4px);
+}
+.kind-pedestal.light-right .shelf-pedestal::before {
+  left: auto;
+  right: 22%;
+  background: linear-gradient(270deg, rgba(50,36,22,.6) 0%, rgba(50,36,22,.28) 50%, transparent 100%);
+  transform: skewX(60deg);
+  transform-origin: bottom right;
+}
+.kind-pedestal .shelf-item-label {
+  margin: 6px 0 0;
+  background: var(--plate);
+  color: var(--ink);
+  font-size: 10.5px;
+  letter-spacing: .03em;
+  border-radius: 2px;
+  box-shadow: 0 1px 2px rgba(60,45,30,.2);
+  position: relative;
+  z-index: 2;
+}
+.kind-pedestal .shelf-board {
+  /* 床：奥（壁ぎわ）はやや暗く、手前は明るい */
+  height: 44px;
+  margin: -44px -6px 0;
+  background:
+    linear-gradient(180deg, rgba(60,45,30,.18) 0%, transparent 35%),
+    linear-gradient(180deg, var(--floor-a) 0%, var(--floor-b) 60%, var(--floor-c) 100%);
+  border: 0;
+}
+.kind-pedestal .shelf-title { color: var(--ink); }
+.kind-pedestal .shelf-sub { color: var(--ink-sub); }
+@media (min-width: 640px) {
+  .kind-pedestal .shelf-row { padding: 28px 10px 0; }
+  .kind-pedestal .shelf-board { margin: -44px -10px 0; }
+  .kind-pedestal .shelf-item-visual { height: 120px; }
+  .kind-pedestal .shelf-item-emoji { font-size: 70px; }
+}
+
+/* ---------- ニッチ・ケースのテーマ ---------- */
+.theme-arch     { --tile-bg: #d3c3b1; --ink: #3d342b; --ink-sub: #6b5d4f; --plate: rgba(250,245,238,.92); --plate-ink: #4a4036; }
+.theme-whitebox { --tile-bg: #efe8dd; --ink: #3d362e; --ink-sub: #6b6156; --plate: rgba(255,255,255,.92); --plate-ink: #4a4238; }
+.theme-led      { --tile-bg: #2a2a2c; --ink: #f2f2f2; --ink-sub: #a8a8b0; --plate: rgba(20,20,22,.75); --plate-ink: #e8e2d8; }
+.theme-acrylic  { --tile-bg: #0f1518; --ink: #eef3f6; --ink-sub: #9fb0bb; --plate: rgba(10,16,20,.7); --plate-ink: #dfe9ef; }
+
+.kind-tile.shelf {
+  background: var(--tile-bg);
+  box-shadow: 0 22px 48px -24px rgba(30,20,10,.55);
+}
+.kind-tile .shelf-title { color: var(--ink); }
+.kind-tile .shelf-sub { color: var(--ink-sub); }
+.kind-tile .shelf-board { display: none; }
+.kind-tile .shelf-row { padding-top: 0; }
+.kind-tile .shelf-row + .shelf-row { margin-top: 0; }
+/* 写真どうしをすき間なく並べて、1枚の壁に見せる */
+.kind-tile .shelf-items { column-gap: 0; }
+.kind-tile .shelf-item { min-height: 0; padding: 0; gap: 0; }
+.kind-tile .shelf-item:hover { transform: none; }
+.kind-tile .shelf-item:hover .shelf-item-visual { transform: translateY(-4px); }
+
+.stand-tile {
+  display: block;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 480 / 540;
+  background: var(--stand) center / cover no-repeat;
+}
+.stand-tile-box {
+  position: absolute;
+  left: var(--box-l);
+  right: var(--box-r);
+  top: var(--box-t);
+  bottom: var(--box-b);
+}
+.kind-tile .shelf-item-visual {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  transition: transform .2s ease;
+  filter: drop-shadow(4px 6px 5px rgba(30,20,10,.38));
+}
+.theme-led .shelf-item-visual,
+.theme-acrylic .shelf-item-visual { filter: drop-shadow(0 8px 8px rgba(0,0,0,.6)); }
+/* 元の画像が小さくても、ニッチの中いっぱい（床ぞろえ）に表示する */
+.kind-tile .shelf-item-visual img { width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; }
+.stand-tile-box { container-type: size; }
+/* 絵文字のアイテムも、ニッチの大きさに合わせて大きくする */
+.kind-tile .shelf-item-emoji { font-size: min(58cqw, 62cqh); line-height: 1; }
+/* アクリルケース：ガラスの縁と映り込みをアイテムの手前に重ねる */
+.stand-tile.is-glass::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--stand) center / cover no-repeat;
+  mix-blend-mode: screen;
+  opacity: .5;
+  pointer-events: none;
+  z-index: 2;
+}
+.kind-tile .shelf-item-label {
+  position: absolute;
+  left: 50%;
+  bottom: 3%;
+  transform: translateX(-50%);
+  max-width: 84%;
+  margin: 0;
+  background: var(--plate);
+  color: var(--plate-ink);
+  font-size: 10.5px;
+  border-radius: 2px;
+  box-shadow: 0 1px 2px rgba(0,0,0,.2);
+  z-index: 3;
+}
+
 /* 透過画像のプレビュー用の市松模様 */
 .checkerboard {
   background-color: #fff;

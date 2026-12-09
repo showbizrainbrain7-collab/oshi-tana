@@ -1,7 +1,18 @@
 // データ型の定義。
 // 後で Supabase(PostgreSQL) に移すとき、このまま 1 テーブル = 1 型 で対応させる想定。
 
-export type ThemeId = "wood" | "glass" | "dark";
+export type ThemeId =
+  | "wood"
+  | "glass"
+  | "dark"
+  | "pedestal"
+  | "hex"
+  | "cube"
+  | "cylinder"
+  | "arch"
+  | "whitebox"
+  | "led"
+  | "acrylic";
 
 export type LinkType = "amazon" | "rakuten" | "other";
 

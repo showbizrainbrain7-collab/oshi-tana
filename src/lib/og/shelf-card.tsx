@@ -11,6 +11,14 @@ export const OG_SIZE = { width: 1200, height: 630 };
 const THEMES: Record<ThemeId, { bg: string; frame: string; board: string; boardTop: string; text: string; sub: string; box: string }> = {
   wood: { bg: "linear-gradient(180deg, #e9d6b9, #dcc3a0)", frame: "#8a5a33", board: "linear-gradient(180deg, #b9824f, #7d4f2a)", boardTop: "#d3a475", text: "#4a2f19", sub: "#6e4a2c", box: "#c99a66" },
   glass: { bg: "linear-gradient(180deg, #eef3f8, #cfd9e6)", frame: "#b8c4d3", board: "linear-gradient(180deg, rgba(255,255,255,.95), rgba(190,215,230,.8))", boardTop: "#ffffff", text: "#22303f", sub: "#4a5a6e", box: "#9fb3c8" },
+  pedestal: { bg: "linear-gradient(180deg, #ddd6cc, #c7bcae)", frame: "#e9e2d8", board: "linear-gradient(180deg, #d9ccb9, #c4b39c)", boardTop: "#e6dccd", text: "#3d362e", sub: "#6b6156", box: "#efe7da" },
+  hex: { bg: "linear-gradient(180deg, #e2dfda, #cdc9c3)", frame: "#f1f0ed", board: "linear-gradient(180deg, #c6c1b9, #d4d0c9)", boardTop: "#dad6cf", text: "#35332f", sub: "#66625b", box: "#f3f1ed" },
+  cube: { bg: "linear-gradient(180deg, #e8d2b7, #d9bc99)", frame: "#f5ebde", board: "linear-gradient(180deg, #d0b08a, #dec3a2)", boardTop: "#e6cfb1", text: "#4a3624", sub: "#7a5c40", box: "#efdcc4" },
+  cylinder: { bg: "linear-gradient(180deg, #e4c9a9, #d2b08b)", frame: "#f3e7d8", board: "linear-gradient(180deg, #c9a67e, #d8ba96)", boardTop: "#e0c6a6", text: "#3f2e1f", sub: "#74563a", box: "#2e2b28" },
+  arch: { bg: "linear-gradient(180deg, #ddd0c0, #cdbba7)", frame: "#bfa98f", board: "linear-gradient(180deg, #d6c6b2, #c8b49c)", boardTop: "#e4d7c6", text: "#3d342b", sub: "#6b5d4f", box: "#e6dbcc" },
+  whitebox: { bg: "linear-gradient(180deg, #f6f1ea, #e8dfd2)", frame: "#e2d8ca", board: "linear-gradient(180deg, #efe7dc, #e2d7c8)", boardTop: "#ffffff", text: "#3d362e", sub: "#6b6156", box: "#e9e0d2" },
+  led: { bg: "linear-gradient(180deg, #2c2a28, #161617)", frame: "#3a3a3d", board: "linear-gradient(180deg, #2c2c30, #1b1b1e)", boardTop: "#d9b98a", text: "#f2f2f2", sub: "#a8a8b0", box: "#4a4542" },
+  acrylic: { bg: "linear-gradient(180deg, #16201f, #0b0f12)", frame: "#2a3439", board: "linear-gradient(180deg, rgba(220,235,245,.5), rgba(120,150,170,.3))", boardTop: "#e6f2fa", text: "#eef3f6", sub: "#9fb0bb", box: "#3b4a52" },
   dark: { bg: "linear-gradient(180deg, #17171a, #0d0d0f)", frame: "#2a2a2e", board: "linear-gradient(180deg, #2c2c30, #1b1b1e)", boardTop: "#4a4a50", text: "#f2f2f2", sub: "#a8a8b0", box: "#55555c" },
 };
 

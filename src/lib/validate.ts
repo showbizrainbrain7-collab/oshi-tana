@@ -1,11 +1,11 @@
 // API に届いた値の検査。画面のロックはすり抜けられるので、最後の砦はここ。
 import type { AffiliateLink, LinkType, ThemeId } from "./types";
+import { THEME_IDS } from "./themes";
 import { affiliateLock, isValidHttpUrl, MAX_REVIEW_CHARS } from "./rules";
 import type { ItemInput } from "./store";
 
 export class InputError extends Error {}
 
-const THEME_IDS: ThemeId[] = ["wood", "glass", "dark"];
 const LINK_TYPE_IDS: LinkType[] = ["amazon", "rakuten", "other"];
 export const RESERVED_USERNAMES = new Set([
   "editor", "api", "uploads", "terms", "legal", "guide", "report", "admin", "login", "signup", "logout", "account",
