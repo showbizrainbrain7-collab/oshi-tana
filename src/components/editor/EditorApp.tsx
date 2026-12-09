@@ -1,16 +1,19 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { Link2, Loader2, Lock, Pencil, Plus, Trash2 } from "lucide-react";
-import type { Item, Shelf, ThemeId } from "@/lib/types";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Camera, Link2, Loader2, Lock, Pencil, Plus, Send, Trash2, X } from "lucide-react";
+import type { Item, PublicItem, Shelf, ThemeId } from "@/lib/types";
 import { toPublicShelf } from "@/lib/public";
 import { affiliateLock, countReviewChars, isAffiliateActive, MIN_ITEMS_FOR_AFFILIATE, MIN_REVIEW_CHARS } from "@/lib/rules";
 import ShelfView from "@/components/ShelfView";
 import ThemeSwitcher from "@/components/ThemeSwitcher";
 import ItemEditorModal from "./ItemEditorModal";
+import { ItemShareButtons } from "@/components/ItemModal";
 import AccountSettings from "./AccountSettings";
 
-type Editing = { item: Item | null } | null;
+type Editing = { item: Item | null; file?: File } | null;
+/** 投稿画面を開いているアイテム。justAdded = いま棚に追加したばかり */
+type Sharing = { id: string; justAdded?: boolean } | null;
 
 async function fetchShelf(): Promise<Shelf> {
   const res = await fetch("/api/shelf", { cache: "no-store" });
@@ -28,6 +31,8 @@ export default function EditorApp() {
   const [shelf, setShelf] = useState<Shelf | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [editing, setEditing] = useState<Editing>(null);
+  const [sharing, setSharing] = useState<Sharing>(null);
+  const cameraRef = useRef<HTMLInputElement>(null);
 
   const load = useCallback(() => {
     fetchShelf().then(setShelf, (e: Error) => setLoadError(e.message));
@@ -76,13 +81,35 @@ export default function EditorApp() {
             公開ページを見る（/{shelf.username}）→
           </a>
         </div>
-        <button
-          type="button"
-          onClick={() => setEditing({ item: null })}
-          className="flex items-center gap-1 rounded-full bg-foreground px-5 py-2.5 text-sm font-bold text-background hover:opacity-90"
-        >
-          <Plus size={16} /> アイテムを追加
-        </button>
+        <div className="flex flex-wrap gap-2">
+          {/* スマホではそのままカメラが開く。撮った写真は切り抜いて棚に追加し、続けて投稿できる */}
+          <button
+            type="button"
+            onClick={() => cameraRef.current?.click()}
+            className="flex items-center gap-1.5 rounded-full bg-foreground px-5 py-2.5 text-sm font-bold text-background hover:opacity-90"
+          >
+            <Camera size={16} /> 撮影して追加
+          </button>
+          <button
+            type="button"
+            onClick={() => setEditing({ item: null })}
+            className="flex items-center gap-1 rounded-full border border-line bg-white px-4 py-2.5 text-sm font-bold hover:border-foreground/40"
+          >
+            <Plus size={16} /> 写真を選んで追加
+          </button>
+          <input
+            ref={cameraRef}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            hidden
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = "";
+              if (file) setEditing({ item: null, file });
+            }}
+          />
+        </div>
       </div>
 
       {shelf.hidden ? (
@@ -130,10 +157,20 @@ export default function EditorApp() {
           <ProfileForm shelf={shelf} onSaved={setShelf} />
 
           <section>
-            <h2 className="mb-2 text-sm font-bold">登録アイテム（{count}個）</h2>
+            <h2 className="mb-1 text-sm font-bold">マイコレクション（{count}個）</h2>
+            <p className="mb-2 text-xs text-muted">
+              <Send size={11} className="inline" /> を押すと、背景と展示台を選んで何回でも投稿できます
+            </p>
             <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-white">
               {shelf.items.map((item) => (
-                <ItemRow key={item.id} item={item} count={count} onEdit={() => setEditing({ item })} onDelete={() => onDelete(item)} />
+                <ItemRow
+                  key={item.id}
+                  item={item}
+                  count={count}
+                  onShare={() => setSharing({ id: item.id })}
+                  onEdit={() => setEditing({ item })}
+                  onDelete={() => onDelete(item)}
+                />
               ))}
               {count === 0 ? <li className="p-6 text-center text-sm text-muted">まだアイテムがありません</li> : null}
             </ul>
@@ -148,18 +185,100 @@ export default function EditorApp() {
           key={editing.item?.id ?? "new"}
           item={editing.item}
           savedItemCount={count}
+          initialFile={editing.file}
           onClose={() => setEditing(null)}
-          onSaved={() => {
+          onSaved={(id) => {
+            const isNew = !editing.item;
             setEditing(null);
             load();
+            // 新しく追加したアイテムは、そのまま投稿画面を開く
+            if (isNew && id) setSharing({ id, justAdded: true });
           }}
+        />
+      ) : null}
+
+      {sharing ? (
+        <ShareModal
+          shelf={shelf}
+          item={toPublicShelf(shelf).items.find((it) => it.id === sharing.id) ?? null}
+          justAdded={Boolean(sharing.justAdded)}
+          onClose={() => setSharing(null)}
         />
       ) : null}
     </div>
   );
 }
 
-function ItemRow({ item, count, onEdit, onDelete }: { item: Item; count: number; onEdit: () => void; onDelete: () => void }) {
+/** 自分のアイテムを投稿する画面（背景と展示台を選んで、画像保存または X に投稿） */
+function ShareModal({
+  shelf,
+  item,
+  justAdded,
+  onClose,
+}: {
+  shelf: Shelf;
+  item: PublicItem | null;
+  justAdded: boolean;
+  onClose: () => void;
+}) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 sm:items-center sm:p-4" onClick={onClose}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="アイテムを投稿"
+        className="relative max-h-[92vh] w-full max-w-md overflow-y-auto rounded-t-2xl bg-white p-5 shadow-xl sm:rounded-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <button type="button" onClick={onClose} className="absolute right-3 top-3 rounded-full p-2 text-muted hover:bg-black/5" aria-label="閉じる">
+          <X size={20} />
+        </button>
+        {justAdded ? <p className="pr-10 text-sm font-bold text-emerald-700">✓ コレクションに追加しました</p> : null}
+        {item ? (
+          <>
+            <h2 className="mt-1 pr-10 text-lg font-bold">{item.name}</h2>
+            {shelf.hidden ? (
+              <p className="mt-2 rounded-lg bg-red-50 p-2 text-xs text-red-800">棚が非公開のため、投稿したリンクは他の人から見られません。</p>
+            ) : null}
+            <ItemShareButtons
+              item={item}
+              share={{ username: shelf.username, displayName: shelf.displayName, theme: shelf.theme }}
+            />
+            {justAdded ? (
+              <button type="button" onClick={onClose} className="mt-3 w-full rounded-full py-2 text-sm text-muted hover:bg-stone-100">
+                あとで投稿する
+              </button>
+            ) : null}
+          </>
+        ) : (
+          <div className="flex justify-center p-10 text-muted">
+            <Loader2 className="animate-spin" />
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function ItemRow({
+  item,
+  count,
+  onShare,
+  onEdit,
+  onDelete,
+}: {
+  item: Item;
+  count: number;
+  onShare: () => void;
+  onEdit: () => void;
+  onDelete: () => void;
+}) {
   const chars = countReviewChars(item.review);
   const active = isAffiliateActive(count, item.review, item.affiliate);
   const lock = affiliateLock(count, item.review);
@@ -187,6 +306,14 @@ function ItemRow({ item, count, onEdit, onDelete }: { item: Item; count: number;
           ) : null}
         </p>
       </div>
+      <button
+        type="button"
+        onClick={onShare}
+        className="flex items-center gap-1 rounded-full bg-stone-100 px-3 py-1.5 text-xs font-bold hover:bg-stone-200"
+        aria-label={`${item.name}を投稿`}
+      >
+        <Send size={13} /> 投稿
+      </button>
       <button type="button" onClick={onEdit} className="rounded-full p-2 text-muted hover:bg-stone-100" aria-label={`${item.name}を編集`}>
         <Pencil size={16} />
       </button>

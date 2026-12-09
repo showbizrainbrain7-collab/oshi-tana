@@ -21,11 +21,14 @@ type Props = {
   item: Item | null;
   /** 保存済みのアイテム数（ロック判定用） */
   savedItemCount: number;
+  /** 「撮影して追加」で撮った写真。開いたらすぐ切り抜きを始める */
+  initialFile?: File;
   onClose: () => void;
-  onSaved: () => void;
+  /** 保存できたら、保存したアイテムの ID を渡す */
+  onSaved: (id: string) => void;
 };
 
-export default function ItemEditorModal({ item, savedItemCount, onClose, onSaved }: Props) {
+export default function ItemEditorModal({ item, savedItemCount, initialFile, onClose, onSaved }: Props) {
   const [name, setName] = useState(item?.name ?? "");
   const [category, setCategory] = useState(item?.category ?? "");
   const [tagsText, setTagsText] = useState(item?.tags.join(" ") ?? "");
@@ -67,6 +70,15 @@ export default function ItemEditorModal({ item, savedItemCount, onClose, onSaved
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose, saving]);
+
+  // 「撮影して追加」から開いたときは、撮った写真をすぐ読み込む（最初の1回だけ）
+  const initialRef = useRef(initialFile);
+  useEffect(() => {
+    const f = initialRef.current;
+    initialRef.current = undefined;
+    if (f) void onPickFile(f);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function processImage(src: Blob, doCutout: boolean) {
     const job = ++jobRef.current;
@@ -149,7 +161,7 @@ export default function ItemEditorModal({ item, savedItemCount, onClose, onSaved
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json.error ?? "保存に失敗しました");
-      onSaved();
+      onSaved(json.id ?? item?.id ?? "");
     } catch (e) {
       setError((e as Error).message);
     } finally {

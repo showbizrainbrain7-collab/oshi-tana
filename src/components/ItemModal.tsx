@@ -103,7 +103,7 @@ export default function ItemModal({
  * アイテム1個のシェア。背景と展示台を選んで、X に載せやすい縦 4:5（1080×1350）の画像を作る。
  * 「棚のテーマ」を選ぶと、棚と同じ台・ニッチに飾る。
  */
-function ItemShareButtons({ item, share }: { item: PublicItem; share: ItemShare }) {
+export function ItemShareButtons({ item, share }: { item: PublicItem; share: ItemShare }) {
   const cardRef = useRef<HTMLDivElement>(null);
   const [capturing, setCapturing] = useState(false);
   const [error, setError] = useState<string | null>(null);
